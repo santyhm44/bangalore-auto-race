@@ -180,6 +180,7 @@
   .toast.cyan { color: var(--nitro-cyan); border-color: rgba(34,211,238,0.5); }
   .toast.danger { color: #ff6b72; border-color: rgba(255,59,71,0.6); }
   .toast.green { color: #4ade80; border-color: rgba(74,222,128,0.5); }
+  .toast.slang { background: rgba(245, 184, 0, 0.94); color: #0c110e; border-color: #fff; font-size: 13.5px; box-shadow: 0 8px 28px rgba(245,184,0,0.5); }
   .wrong-way {
     position: absolute; top: 14%; left: 50%; transform: translateX(-50%);
     background: rgba(220, 38, 38, 0.92); color: #fff;
@@ -1384,12 +1385,16 @@ function buildRoadTexture() {
   g.fillStyle = '#e5e7eb';
   g.fillRect(40, 0, 14, H);
   g.fillRect(W - 54, 0, 14, H);
-  // Double amber-yellow Bangalore center divider
-  g.fillStyle = '#e0a816';
-  g.fillRect(W / 2 - 18, 0, 12, H);
-  g.fillRect(W / 2 + 6, 0, 12, H);
-  // Dashed lane lines
-  g.fillStyle = 'rgba(236,240,244,0.86)';
+  // Double amber-yellow Bangalore center divider + cat's-eye studs
+  g.fillStyle = '#e6ad14';
+  g.fillRect(W / 2 - 18, 0, 11, H);
+  g.fillRect(W / 2 + 7, 0, 11, H);
+  for (let y = 0; y < H; y += 128) {
+    g.fillStyle = '#181a1f'; g.fillRect(W / 2 - 6, y + 18, 12, 34);
+    g.fillStyle = '#ffcf33'; g.fillRect(W / 2 - 4, y + 24, 8, 12);
+  }
+  // Crisp dashed lane lines
+  g.fillStyle = 'rgba(240,244,248,0.90)';
   for (let y = 0; y < H; y += 160) {
     g.fillRect(W * 0.26 - 6, y + 20, 12, 84);
     g.fillRect(W * 0.74 - 6, y + 20, 12, 84);
@@ -1798,63 +1803,126 @@ function buildWheelMesh() {
 
 function buildBMTCBusMesh() {
   const b = new MeshBuilder();
-  const blue = [0.08, 0.34, 0.68, 1];
-  const orange = [0.94, 0.42, 0.08, 1];
+  const orange = [0.92, 0.40, 0.09, 1]; // Classic BMTC Saffron-Orange body!
+  const blue = [0.09, 0.32, 0.66, 1];
   const white = [0.90, 0.92, 0.94, 1];
-  const dark = [0.10, 0.12, 0.15, 1];
-  // Main chassis
-  b.box(0, 1.65, 0, 2.48, 2.52, 8.6, blue);
-  b.box(0, 0.92, 0, 2.52, 0.56, 8.64, orange);
-  b.box(0, 2.86, 0, 2.44, 0.24, 8.4, white);
-  // Tinted panoramic window band
-  b.box(0, 1.98, 0, 2.52, 0.96, 7.8, dark);
-  b.box(0, 2.02, 4.32, 2.30, 1.12, 0.08, dark);
-  // Roof AC pod
-  b.box(0, 3.12, -0.4, 1.55, 0.32, 3.2, white);
-  // Wheels
-  for (const [wx, wz] of [[-1.18, 2.6], [1.18, 2.6], [-1.18, -2.5], [1.18, -2.5]]) {
-    b.cyl(wx, 0.48, wz, 0.48, 0.48, 0.32, 12, 'x', [0.08, 0.08, 0.09, 1]);
+  const dark = [0.09, 0.11, 0.14, 1];
+  const redStrip = [0.78, 0.10, 0.10, 1];
+  // Main BMTC chassis + lower skirt + white roof cap
+  b.box(0, 1.66, 0, 2.50, 2.50, 8.8, orange);
+  b.box(0, 0.68, 0, 2.54, 0.44, 8.82, blue);
+  b.box(0, 2.92, 0, 2.42, 0.20, 8.5, white);
+  // Rear & side dark tinted windows + rear bumper & yellow KA-57 plate
+  b.box(0, 2.02, 0, 2.53, 0.92, 7.6, dark);
+  b.box(0, 2.26, -4.41, 2.10, 0.92, 0.06, dark);
+  b.box(0, 2.06, 4.41, 2.28, 1.08, 0.06, dark);
+  b.box(0, 0.88, -4.42, 2.36, 0.08, 0.04, redStrip);
+  b.box(0, 0.60, -4.42, 0.64, 0.16, 0.05, [0.98, 0.78, 0.05, 1]);
+  // Roof AC unit & side mirrors
+  b.box(0, 3.16, -0.3, 1.52, 0.30, 3.1, white);
+  b.box(-1.32, 1.95, 4.25, 0.10, 0.28, 0.14, dark);
+  b.box(1.32, 1.95, 4.25, 0.10, 0.28, 0.14, dark);
+  // Dual rear & front tires + silver hubs
+  for (const [wx, wz] of [[-1.16, 2.7], [1.16, 2.7], [-1.14, -2.6], [1.14, -2.6]]) {
+    b.cyl(wx, 0.48, wz, 0.48, 0.48, 0.36, 12, 'x', [0.07, 0.07, 0.08, 1]);
+    b.cyl(wx + (wx > 0 ? 0.16 : -0.16), 0.48, wz, 0.24, 0.24, 0.06, 10, 'x', [0.72, 0.75, 0.78, 1]);
   }
-  // Headlights & glowing destination board & taillights
+  // Glowing headlights, front & REAR 215K A amber LED matrix, and stacked tail lamps!
   const g = new MeshBuilder();
-  g.box(-0.88, 0.78, 4.32, 0.38, 0.20, 0.06, [1, 0.95, 0.8, 1]);
-  g.box(0.88, 0.78, 4.32, 0.38, 0.20, 0.06, [1, 0.95, 0.8, 1]);
-  g.box(0, 2.64, 4.32, 1.4, 0.22, 0.06, [1.0, 0.65, 0.1, 1]); // LED 500D SILK BOARD
-  g.box(-0.92, 0.82, -4.32, 0.32, 0.26, 0.06, [1, 0.1, 0.08, 1]);
-  g.box(0.92, 0.82, -4.32, 0.32, 0.26, 0.06, [1, 0.1, 0.08, 1]);
+  g.box(-0.90, 0.78, 4.42, 0.38, 0.18, 0.06, [1, 0.95, 0.8, 1]);
+  g.box(0.90, 0.78, 4.42, 0.38, 0.18, 0.06, [1, 0.95, 0.8, 1]);
+  g.box(0, 2.68, 4.42, 1.38, 0.22, 0.06, [1.0, 0.70, 0.12, 1]);
+  g.box(0, 2.52, -4.43, 1.24, 0.22, 0.05, [1.0, 0.72, 0.14, 1]); // Rear amber LED route board!
+  for (const sx of [-1.06, 1.06]) {
+    g.box(sx, 1.26, -4.42, 0.14, 0.14, 0.06, [1.0, 0.58, 0.08, 1]); // amber indicator
+    g.box(sx, 1.06, -4.42, 0.14, 0.16, 0.06, [1.0, 0.10, 0.08, 1]); // brake/tail red
+    g.box(sx, 0.86, -4.42, 0.14, 0.12, 0.06, [0.95, 0.95, 0.95, 1]); // reverse
+  }
   return { body: b.upload(), glow: g.upload() };
 }
 
 function buildCabMesh() {
   const b = new MeshBuilder();
-  b.box(0, 0.66, 0, 1.72, 0.56, 3.9, [0.92, 0.93, 0.95, 1]); // white cab
-  b.box(0, 1.18, -0.25, 1.56, 0.54, 2.15, [0.14, 0.18, 0.22, 1]); // dark cabin glass
-  b.box(0, 1.44, -0.25, 1.48, 0.10, 1.9, [0.94, 0.95, 0.96, 1]); // roof
-  b.box(0, 0.50, -1.96, 0.42, 0.12, 0.04, [0.98, 0.78, 0.05, 1]); // yellow plate
-  for (const [wx, wz] of [[-0.84, 1.24], [0.84, 1.24], [-0.84, -1.24], [0.84, -1.24]]) {
-    b.cyl(wx, 0.34, wz, 0.34, 0.34, 0.22, 10, 'x', [0.09, 0.09, 0.1, 1]);
+  b.box(0, 0.64, 0, 1.74, 0.54, 4.0, [0.93, 0.94, 0.96, 1]); // white sedan body
+  b.box(0, 0.42, 0, 1.76, 0.18, 4.04, [0.16, 0.17, 0.20, 1]); // bumpers/skirts
+  b.box(0, 1.16, -0.22, 1.54, 0.52, 2.18, [0.12, 0.16, 0.21, 1]); // tinted cabin
+  b.box(0, 1.44, -0.22, 1.48, 0.10, 1.92, [0.95, 0.96, 0.97, 1]); // roof
+  b.box(0, 1.54, -0.05, 0.46, 0.14, 0.20, [0.98, 0.78, 0.06, 1]); // TAXI roof pod
+  b.box(0, 0.46, -2.03, 0.44, 0.13, 0.04, [0.98, 0.78, 0.05, 1]); // yellow KA plate
+  b.box(-0.92, 0.95, 0.65, 0.16, 0.10, 0.10, [0.16, 0.17, 0.20, 1]); // mirror L
+  b.box(0.92, 0.95, 0.65, 0.16, 0.10, 0.10, [0.16, 0.17, 0.20, 1]); // mirror R
+  for (const [wx, wz] of [[-0.84, 1.26], [0.84, 1.26], [-0.84, -1.26], [0.84, -1.26]]) {
+    b.cyl(wx, 0.34, wz, 0.34, 0.34, 0.22, 10, 'x', [0.08, 0.08, 0.09, 1]);
+    b.cyl(wx + (wx > 0 ? 0.09 : -0.09), 0.34, wz, 0.19, 0.19, 0.06, 10, 'x', [0.76, 0.78, 0.82, 1]);
   }
   const g = new MeshBuilder();
-  g.box(-0.62, 0.72, 1.96, 0.28, 0.14, 0.05, [1, 0.95, 0.82, 1]);
-  g.box(0.62, 0.72, 1.96, 0.28, 0.14, 0.05, [1, 0.95, 0.82, 1]);
-  g.box(-0.62, 0.72, -1.96, 0.32, 0.14, 0.05, [1, 0.1, 0.08, 1]);
-  g.box(0.62, 0.72, -1.96, 0.32, 0.14, 0.05, [1, 0.1, 0.08, 1]);
+  g.box(-0.62, 0.70, 2.02, 0.28, 0.13, 0.05, [1, 0.95, 0.82, 1]);
+  g.box(0.62, 0.70, 2.02, 0.28, 0.13, 0.05, [1, 0.95, 0.82, 1]);
+  g.box(-0.64, 0.72, -2.02, 0.34, 0.13, 0.05, [1, 0.12, 0.08, 1]);
+  g.box(0.64, 0.72, -2.02, 0.34, 0.13, 0.05, [1, 0.12, 0.08, 1]);
   return { body: b.upload(), glow: g.upload() };
 }
 
 function buildScooterMesh() {
   const b = new MeshBuilder();
-  b.box(0, 0.54, -0.15, 0.44, 0.44, 1.25, [0.78, 0.14, 0.18, 1]);
-  b.box(0, 0.88, 0.42, 0.38, 0.46, 0.26, [0.82, 0.16, 0.20, 1]);
-  b.box(0, 1.12, 0.42, 0.68, 0.08, 0.10, [0.14, 0.15, 0.17, 1]);
-  b.cyl(0, 0.28, 0.58, 0.26, 0.26, 0.14, 10, 'x', [0.09, 0.09, 0.1, 1]);
-  b.cyl(0, 0.28, -0.58, 0.26, 0.26, 0.14, 10, 'x', [0.09, 0.09, 0.1, 1]);
-  // Rider
-  b.box(0, 1.10, -0.14, 0.38, 0.56, 0.28, [0.18, 0.30, 0.48, 1]);
-  b.sphere(0, 1.54, -0.10, 0.16, 0.17, 0.18, 10, 6, [0.95, 0.85, 0.12, 1]); // helmet
+  b.box(0, 0.54, -0.15, 0.46, 0.44, 1.28, [0.16, 0.44, 0.68, 1]);
+  b.box(0, 0.88, 0.42, 0.38, 0.46, 0.26, [0.18, 0.48, 0.74, 1]);
+  b.box(0, 1.12, 0.42, 0.70, 0.08, 0.10, [0.14, 0.15, 0.17, 1]);
+  b.cyl(0, 0.28, 0.58, 0.26, 0.26, 0.15, 10, 'x', [0.09, 0.09, 0.1, 1]);
+  b.cyl(0, 0.28, -0.58, 0.26, 0.26, 0.15, 10, 'x', [0.09, 0.09, 0.1, 1]);
+  // Rider + backpack + helmet
+  b.box(0, 1.10, -0.12, 0.38, 0.56, 0.28, [0.16, 0.24, 0.36, 1]);
+  b.box(0, 1.14, -0.30, 0.32, 0.42, 0.16, [0.10, 0.12, 0.16, 1]);
+  b.sphere(0, 1.54, -0.08, 0.16, 0.17, 0.18, 10, 6, [0.95, 0.85, 0.12, 1]);
   const g = new MeshBuilder();
-  g.box(0, 0.62, -0.78, 0.18, 0.10, 0.04, [1, 0.12, 0.08, 1]);
+  g.box(0, 1.06, 0.54, 0.16, 0.12, 0.04, [1, 0.95, 0.8, 1]);
+  g.box(0, 0.62, -0.80, 0.20, 0.11, 0.04, [1, 0.12, 0.08, 1]);
   return { body: b.upload(), glow: g.upload() };
+}
+
+function buildDogMesh() {
+  const b = new MeshBuilder();
+  const fur = [0.76, 0.50, 0.22, 1], ear = [0.42, 0.24, 0.10, 1];
+  b.box(0, 0.42, 0, 0.28, 0.26, 0.62, fur); // torso
+  b.box(0, 0.58, 0.34, 0.22, 0.22, 0.26, fur); // head
+  b.box(0, 0.53, 0.50, 0.12, 0.11, 0.14, ear); // snout
+  b.box(-0.09, 0.72, 0.30, 0.06, 0.12, 0.08, ear); // ears
+  b.box(0.09, 0.72, 0.30, 0.06, 0.12, 0.08, ear);
+  b.box(0, 0.56, -0.36, 0.06, 0.24, 0.06, fur); // tail
+  for (const [lx, lz] of [[-0.09, 0.20], [0.09, 0.20], [-0.09, -0.22], [0.09, -0.22]]) {
+    b.box(lx, 0.18, lz, 0.07, 0.32, 0.07, fur);
+  }
+  return b.upload();
+}
+
+function buildCowMesh() {
+  const b = new MeshBuilder();
+  const hide = [0.92, 0.90, 0.86, 1], spot = [0.34, 0.22, 0.14, 1], horn = [0.75, 0.70, 0.58, 1];
+  b.box(0, 0.92, 0, 0.68, 0.66, 1.56, hide); // body
+  b.box(-0.16, 1.02, -0.15, 0.42, 0.42, 0.62, spot); // brown patch
+  b.box(0, 1.18, 0.88, 0.40, 0.40, 0.48, hide); // head
+  b.box(0, 1.08, 1.16, 0.26, 0.22, 0.18, [0.78, 0.52, 0.48, 1]); // muzzle
+  b.box(-0.18, 1.44, 0.82, 0.06, 0.20, 0.06, horn); // horns
+  b.box(0.18, 1.44, 0.82, 0.06, 0.20, 0.06, horn);
+  b.box(0, 0.96, -0.82, 0.06, 0.52, 0.06, spot); // tail
+  for (const [lx, lz] of [[-0.22, 0.54], [0.22, 0.54], [-0.22, -0.54], [0.22, -0.54]]) {
+    b.box(lx, 0.34, lz, 0.13, 0.68, 0.13, hide);
+  }
+  return b.upload();
+}
+
+function buildHumanMesh(shirtCol) {
+  const b = new MeshBuilder();
+  const skin = [0.56, 0.37, 0.24, 1], pants = [0.14, 0.18, 0.26, 1], hair = [0.07, 0.07, 0.08, 1];
+  b.box(-0.10, 0.44, 0, 0.14, 0.88, 0.16, pants); // leg L
+  b.box(0.10, 0.44, 0, 0.14, 0.88, 0.16, pants); // leg R
+  b.box(0, 1.18, 0, 0.44, 0.64, 0.24, shirtCol); // torso
+  b.box(-0.29, 1.16, 0, 0.12, 0.54, 0.14, shirtCol); // arm L
+  b.box(0.29, 1.16, 0, 0.12, 0.54, 0.14, shirtCol); // arm R
+  b.box(0.28, 0.94, -0.14, 0.12, 0.28, 0.24, [0.18, 0.14, 0.10, 1]); // bag
+  b.sphere(0, 1.66, 0, 0.14, 0.16, 0.14, 10, 6, skin); // head
+  b.box(0, 1.78, -0.02, 0.24, 0.08, 0.24, hair); // hair
+  return b.upload();
 }
 
 function buildChaiPickupMesh() {
@@ -2153,6 +2221,9 @@ const wheelMesh = buildWheelMesh();
 const busMesh = buildBMTCBusMesh();
 const cabMesh = buildCabMesh();
 const scooterMesh = buildScooterMesh();
+const dogMesh = buildDogMesh();
+const cowMesh = buildCowMesh();
+const humanMeshes = [buildHumanMesh([0.92, 0.24, 0.22, 1]), buildHumanMesh([0.14, 0.56, 0.82, 1]), buildHumanMesh([0.95, 0.72, 0.12, 1])];
 const pickupMesh = buildChaiPickupMesh();
 const metroMesh = buildMetroTrainMesh();
 
@@ -2282,10 +2353,30 @@ const audio = new AutoAudio();
    9. GAME STATE, RACERS, TRAFFIC, PICKUPS & PARTICLES
    ============================================================================ */
 const TRAFFIC_PRESETS = {
-  bandh:     { name: 'Bengaluru Bandh', desc: 'Less Traffic · Open Roads', count: 6,  busChance: 0.12, cabChance: 0.45, speedMul: 1.08, scoreMul: 1.00 },
-  monday:    { name: 'Monday Blues',    desc: 'Medium Traffic',            count: 15, busChance: 0.25, cabChance: 0.62, speedMul: 1.00, scoreMul: 1.25 },
-  wednesday: { name: 'Wednesday',       desc: 'Extreme Traffic · 1.6× PTS', count: 28, busChance: 0.34, cabChance: 0.70, speedMul: 0.90, scoreMul: 1.60 }
+  bandh:     { name: 'Bengaluru Bandh', desc: 'Less Traffic · Open Roads', count: 8,  crosserCount: 4,  busChance: 0.12, cabChance: 0.42, autoChance: 0.62, speedMul: 1.10, scoreMul: 1.00 },
+  monday:    { name: 'Monday Blues',    desc: 'Medium Traffic',            count: 22, crosserCount: 9,  busChance: 0.24, cabChance: 0.56, autoChance: 0.76, speedMul: 1.00, scoreMul: 1.25 },
+  wednesday: { name: 'Wednesday',       desc: 'Extreme Traffic · 1.6× PTS', count: 46, busChance: 0.32, cabChance: 0.64, autoChance: 0.82, speedMul: 0.86, scoreMul: 1.60 }
 };
+
+const KANNADA_SLANGS = {
+  human: [
+    'ಏಯ್ ನೋಡ್ಕೊಂಡು ಬಾ ಗುರು! (Nodkondu baa guru!)',
+    'ಅಯ್ಯೋ ದೇವ್ರೇ! ಸೈಡ್ ಕೊಡಿ! (Ayyo Devre! Side kodi!)',
+    'ಹೋಯ್! ದಾರಿ ಬಿಡು ಮಗಾ! (Hoy! Daari bidu maga!)'
+  ],
+  dog: [
+    'ಏನ್ ಗುರು ನಾಯಿ ಅಡ್ಡ ಬಂತು! (Naayi adda bantu!)',
+    'ಬ್ರೇಕ್ ಹಾಕೋ! ನಾಯಿ ಬಂತು! (Brake haako! Naayi!)'
+  ],
+  cow: [
+    'ಹಸು ನಿಂತಿದೆ ಬಾಸ್! (Hasu nintide boss!)',
+    'ಅಯ್ಯೋ ಗೌ ಮಾತೆ! ನಿಧಾನ! (Ayyo Gou Maate!)'
+  ]
+};
+function randomSlang(kind) {
+  const arr = KANNADA_SLANGS[kind] || KANNADA_SLANGS.human;
+  return arr[Math.floor(Math.random() * arr.length)];
+}
 
 let state = 'title'; // 'title' | 'countdown' | 'racing' | 'paused' | 'finished'
 let selectedAuto = 0;
@@ -2297,7 +2388,9 @@ const TOTAL_LAPS = 3;
 
 let racers = [];
 let traffic = [];
+let crossers = [];
 let pickups = [];
+let stunTimer = 0;
 let particles = [];
 let raceTime = 0, countdownTimer = 0, lastCountInt = 4;
 let hitFlash = 0, camShake = 0, hornCooldown = 0;
@@ -2385,16 +2478,38 @@ function resetEntities() {
   const laneChoices = [-7.8, -3.4, 3.4, 7.8];
   for (let i = 0; i < tCount; i++) {
     const r = Math.random();
-    const kind = r < tCfg.busChance ? 'bus' : r < tCfg.cabChance ? 'cab' : 'scooter';
+    const kind = r < tCfg.busChance ? 'bus' : r < tCfg.cabChance ? 'cab' : r < tCfg.autoChance ? 'auto' : 'scooter';
     const d = laneChoices[(i + (i % 2 === 0 ? 0 : 1)) % laneChoices.length] + randRange(-0.4, 0.4);
     traffic.push({
       kind,
-      s: 52 + (i / tCount) * (trackLength - 92) + randRange(-6, 6),
+      s: 54 + (i / tCount) * (trackLength - 96) + randRange(-4, 4),
       d: clamp(d, -ROAD_HALF + 2.2, ROAD_HALF - 2.2),
       targetD: clamp(d, -ROAD_HALF + 2.2, ROAD_HALF - 2.2),
-      speed: (kind === 'bus' ? 11.5 : kind === 'cab' ? 16.5 : 13.5) * tCfg.speedMul,
+      speed: (kind === 'bus' ? 11.5 : kind === 'cab' ? 16.5 : kind === 'auto' ? 14.5 : 13.5) * tCfg.speedMul,
       nearMissed: false,
       scaredTimer: 0,
+      hitCD: 0
+    });
+  }
+
+  // Sudden road crossers: Dogs, Cows, and Pedestrians waiting on curbs!
+  crossers = [];
+  const cCount = tCfg.crosserCount || 8;
+  for (let i = 0; i < cCount; i++) {
+    const r = Math.random();
+    const kind = r < 0.38 ? 'human' : r < 0.72 ? 'dog' : 'cow';
+    const side = (i % 2 === 0) ? -1 : 1;
+    crossers.push({
+      kind,
+      variant: i % humanMeshes.length,
+      s: 78 + (i / cCount) * (trackLength - 130) + randRange(-8, 8),
+      d: side * (ROAD_HALF + 1.4),
+      side,
+      active: false,
+      done: false,
+      speed: kind === 'dog' ? 6.2 : kind === 'human' ? 3.8 : 2.1,
+      slangShown: false,
+      nearMissed: false,
       hitCD: 0
     });
   }
@@ -2435,6 +2550,19 @@ function triggerHorn() {
       moved++;
     }
   }
+  for (const c of crossers) {
+    let ds = c.s - p.s;
+    if (ds < -trackLength * 0.5) ds += trackLength;
+    if (ds > 0 && ds < 52 && c.active && !c.done) {
+      if (c.kind === 'dog' || c.kind === 'human') {
+        c.side = -c.side; // turn & scurry back to curb!
+        c.speed *= 1.45;
+        moved++;
+      } else {
+        showToast(randomSlang('cow'), 'slang');
+      }
+    }
+  }
   if (moved > 0) showToast('PEEP-PEEP! WAY CLEARED', 'green');
 }
 
@@ -2448,6 +2576,7 @@ function updateSim(dt) {
   if (hitFlash > 0) hitFlash = Math.max(0, hitFlash - dt * 3.5);
   if (camShake > 0) camShake = Math.max(0, camShake - dt * 4.2);
   if (chaiRushTimer > 0) chaiRushTimer = Math.max(0, chaiRushTimer - dt);
+  if (stunTimer > 0) stunTimer = Math.max(0, stunTimer - dt);
 
   const p = racers.find(r => r.isPlayer);
 
@@ -2489,6 +2618,31 @@ function updateSim(dt) {
       let ds = Math.abs(t.s - p.s);
       if (ds > trackLength * 0.5) ds = trackLength - ds;
       if (ds > 80) t.nearMissed = false;
+    }
+  }
+
+  // Update sudden road crossers (dogs, cows, humans)
+  for (const c of crossers) {
+    if (c.hitCD > 0) c.hitCD -= dt;
+    if (p && state === 'racing') {
+      let ds = c.s - p.s;
+      if (ds < -trackLength * 0.5) ds += trackLength;
+      if (!c.active && !c.done && ds > 12 && ds < 58) {
+        c.active = true;
+        if (!c.slangShown) {
+          c.slangShown = true;
+          showToast(randomSlang(c.kind), 'slang');
+        }
+      }
+      if (c.active && !c.done) {
+        c.d += -c.side * c.speed * dt;
+        if (Math.abs(c.d) > ROAD_HALF + 2.2) { c.active = false; c.done = true; }
+      }
+      // Reset crosser once far behind so next lap stays lively
+      if (ds < -45 || ds > trackLength - 45) {
+        c.active = false; c.done = false; c.slangShown = false; c.nearMissed = false;
+        c.d = c.side * (ROAD_HALF + 1.4);
+      }
     }
   }
 
@@ -2560,7 +2714,8 @@ function updateSim(dt) {
     const chaiBoost = (r.isPlayer && chaiRushTimer > 0) ? 1.18 : 1.0;
     const maxSpd = (38.0 * r.stats.speed * (r.nitroOn ? 1.56 : 1.0) * (slipstream ? 1.12 : 1.0) * chaiBoost);
     const accel = (19.5 * r.stats.speed * (r.nitroOn ? 2.35 : 1.0) * chaiBoost);
-    if (throttle > 0) r.speed += accel * throttle * dt;
+    const canAccel = !(r.isPlayer && stunTimer > 0);
+    if (throttle > 0 && canAccel) r.speed += accel * throttle * dt;
     if (brake > 0) r.speed -= 34 * brake * dt;
     r.speed -= r.speed * (0.26 + (r.drifting ? 0.14 : 0)) * dt; // aero drag
     r.speed = clamp(r.speed, -10, maxSpd);
@@ -2723,6 +2878,40 @@ function updateSim(dt) {
         audio.chime(880, 0.16);
       }
     }
+
+    // Against Dogs, Cows & Pedestrians
+    for (const c of crossers) {
+      if (!c.active || c.done) continue;
+      let ds = c.s - p.s; if (ds > trackLength * 0.5) ds -= trackLength; if (ds < -trackLength * 0.5) ds += trackLength;
+      const dd = c.d - p.d;
+      const hitW = c.kind === 'cow' ? 1.35 : 0.95;
+      if (Math.abs(ds) < 1.8 && Math.abs(dd) < hitW && c.hitCD <= 0) {
+        c.hitCD = 1.4;
+        hitFlash = 1.0; camShake = 0.65;
+        audio.bump(true);
+        if (c.kind === 'human') {
+          // Hitting a human slows the auto down completely!
+          p.speed = 0;
+          p.nitroOn = false;
+          stunTimer = 1.65;
+          score = Math.max(0, score - 500);
+          showToast('PEDESTRIAN HIT! FULL STOP!', 'danger');
+          setTimeout(() => { if (state === 'racing') showToast(randomSlang('human'), 'slang'); }, 350);
+        } else if (c.kind === 'cow') {
+          p.speed *= 0.15;
+          showToast(randomSlang('cow'), 'danger');
+        } else {
+          p.speed *= 0.35;
+          showToast(randomSlang('dog'), 'danger');
+        }
+      } else if (!c.nearMissed && Math.abs(ds) < 2.4 && Math.abs(dd) >= hitW && Math.abs(dd) < hitW + 1.9 && p.speed > 16) {
+        c.nearMissed = true;
+        p.nitro = Math.min(100, p.nitro + 18);
+        score += Math.round(300 * (TRAFFIC_PRESETS[trafficKey]?.scoreMul || 1));
+        showToast('DODGED! +18% NITRO', 'cyan');
+        audio.chime(920, 0.16);
+      }
+    }
     // Pickups (Cutting Chai / Nitro Boosters)
     for (const pk of pickups) {
       if (pk.respawn > 0) continue;
@@ -2870,10 +3059,33 @@ function drawScene(shadowPass, wp) {
     } else if (t.kind === 'cab') {
       drawMesh(cabMesh.body, tMat, { rough: 0.25, metal: 0.42 }, shadowPass);
       if (!shadowPass) drawMesh(cabMesh.glow, tMat, { rough: 0.15, emit: 1.8 + wp.headlight * 0.9 }, false);
+    } else if (t.kind === 'auto') {
+      const am = autoMeshCache[0];
+      drawMesh(am.body, tMat, { rough: 0.24, metal: 0.5 }, shadowPass);
+      drawMesh(am.trim, tMat, { rough: 0.28, metal: 0.35 }, shadowPass);
+      drawMesh(am.dark, tMat, { rough: 0.72, metal: 0.15 }, shadowPass);
+      if (!shadowPass) {
+        drawMesh(am.glow, tMat, { rough: 0.1, emit: 2.0 + wp.headlight }, false);
+        drawMesh(am.rear, tMat, { rough: 0.12, emit: 2.0 }, false);
+      }
     } else {
       drawMesh(scooterMesh.body, tMat, { rough: 0.32, metal: 0.25 }, shadowPass);
       if (!shadowPass) drawMesh(scooterMesh.glow, tMat, { rough: 0.15, emit: 2.2 }, false);
     }
+  }
+
+  // Render Dogs, Cows & Humans crossing the road
+  for (const c of crossers) {
+    if (!c.active && c.done) continue;
+    const cf = sampleTrack(c.s);
+    const cp = add3(cf.pos, scale3(cf.right, c.d));
+    const walkDir = -c.side; // +1 moving right, -1 moving left
+    const cFwd = scale3(cf.right, walkDir);
+    const cRight = scale3(cf.fwd, -walkDir);
+    const bob = c.active ? Math.abs(Math.sin(globalTime * (c.kind === 'dog' ? 14 : 8))) * 0.08 : 0;
+    const cMat = mat4FromBasis(new Float32Array(16), [cp[0], cp[1] + bob, cp[2]], cRight, cf.up, cFwd);
+    const mesh = c.kind === 'dog' ? dogMesh : c.kind === 'cow' ? cowMesh : humanMeshes[c.variant];
+    drawMesh(mesh, cMat, { rough: 0.75, metal: 0.05 }, shadowPass);
   }
 
   // Cutting Chai / Nitro Pickups
@@ -3329,7 +3541,7 @@ function startRace() {
   audio.init(); audio.resume();
   resetEntities();
   raceTime = 0; bestLapTime = Infinity; currentLapStart = 0; topSpeedKmh = 0;
-  score = 0; driftCharge = 0; chaiRushTimer = 0;
+  score = 0; driftCharge = 0; chaiRushTimer = 0; stunTimer = 0;
   countdownTimer = 3.2; lastCountInt = 4;
   state = 'countdown';
   document.getElementById('title-overlay').classList.add('hidden');
