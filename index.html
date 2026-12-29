@@ -255,12 +255,16 @@
   .overlay {
     position: absolute; inset: 0; z-index: 20;
     display: flex; align-items: center; justify-content: flex-start;
-    padding: clamp(18px, 4vw, 48px);
+    padding: clamp(14px, 3.5vw, 44px);
+    overflow-y: auto; -webkit-overflow-scrolling: touch;
     background: linear-gradient(105deg, rgba(6,10,14,0.82) 0%, rgba(6,10,14,0.42) 48%, rgba(6,10,14,0.12) 100%);
     transition: opacity 0.4s ease, visibility 0.4s ease;
   }
   .overlay.center { justify-content: center; background: rgba(6,10,14,0.68); backdrop-filter: blur(8px); }
   .overlay.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+  @media (max-height: 760px) {
+    .overlay { align-items: flex-start; }
+  }
 
   .hero-panel {
     width: min(460px, 100%);
@@ -494,6 +498,14 @@
             <button class="seg-btn selected" data-val="golden">☀ Golden</button>
             <button class="seg-btn" data-val="monsoon">🌧 Monsoon</button>
             <button class="seg-btn" data-val="night">🌙 MG Night</button>
+          </div>
+        </div>
+        <div class="cfg-row">
+          <div class="cfg-label"><span>Traffic Level</span><span id="traffic-desc-lbl">Medium Traffic</span></div>
+          <div class="seg-group" id="traffic-picker">
+            <button class="seg-btn" data-val="bandh">🕊 Bandh</button>
+            <button class="seg-btn selected" data-val="monday">🚕 Monday</button>
+            <button class="seg-btn" data-val="wednesday">🔥 Wednesday</button>
           </div>
         </div>
         <div class="cfg-row">
@@ -2269,9 +2281,16 @@ const audio = new AutoAudio();
 /* ============================================================================
    9. GAME STATE, RACERS, TRAFFIC, PICKUPS & PARTICLES
    ============================================================================ */
+const TRAFFIC_PRESETS = {
+  bandh:     { name: 'Bengaluru Bandh', desc: 'Less Traffic · Open Roads', count: 6,  busChance: 0.12, cabChance: 0.45, speedMul: 1.08, scoreMul: 1.00 },
+  monday:    { name: 'Monday Blues',    desc: 'Medium Traffic',            count: 15, busChance: 0.25, cabChance: 0.62, speedMul: 1.00, scoreMul: 1.25 },
+  wednesday: { name: 'Wednesday',       desc: 'Extreme Traffic · 1.6× PTS', count: 28, busChance: 0.34, cabChance: 0.70, speedMul: 0.90, scoreMul: 1.60 }
+};
+
 let state = 'title'; // 'title' | 'countdown' | 'racing' | 'paused' | 'finished'
 let selectedAuto = 0;
 let weatherKey = 'golden';
+let trafficKey = 'monday';
 let raceMode = 'race'; // 'race' | 'endless'
 let camMode = 0; // 0 chase, 1 hood, 2 overhead
 const TOTAL_LAPS = 3;
@@ -2359,20 +2378,21 @@ function resetEntities() {
     });
   }
 
-  // Bangalore Traffic (BMTC buses, white cabs, scooters)
+  // Bangalore Traffic (BMTC buses, white cabs, scooters) scaled by selected traffic level
   traffic = [];
-  const tCount = 14;
+  const tCfg = TRAFFIC_PRESETS[trafficKey] || TRAFFIC_PRESETS.monday;
+  const tCount = tCfg.count;
+  const laneChoices = [-7.8, -3.4, 3.4, 7.8];
   for (let i = 0; i < tCount; i++) {
     const r = Math.random();
-    const kind = r < 0.24 ? 'bus' : r < 0.62 ? 'cab' : 'scooter';
-    const laneChoices = [-7.6, -3.2, 3.2, 7.6];
-    const d = laneChoices[i % laneChoices.length];
+    const kind = r < tCfg.busChance ? 'bus' : r < tCfg.cabChance ? 'cab' : 'scooter';
+    const d = laneChoices[(i + (i % 2 === 0 ? 0 : 1)) % laneChoices.length] + randRange(-0.4, 0.4);
     traffic.push({
       kind,
-      s: 45 + (i / tCount) * (trackLength - 80),
-      d,
-      targetD: d,
-      speed: kind === 'bus' ? 11.5 : kind === 'cab' ? 16.5 : 13.5,
+      s: 52 + (i / tCount) * (trackLength - 92) + randRange(-6, 6),
+      d: clamp(d, -ROAD_HALF + 2.2, ROAD_HALF - 2.2),
+      targetD: clamp(d, -ROAD_HALF + 2.2, ROAD_HALF - 2.2),
+      speed: (kind === 'bus' ? 11.5 : kind === 'cab' ? 16.5 : 13.5) * tCfg.speedMul,
       nearMissed: false,
       scaredTimer: 0,
       hitCD: 0
@@ -2697,8 +2717,9 @@ function updateSim(dt) {
       } else if (!t.nearMissed && Math.abs(ds) < halfL + 1.4 && Math.abs(dd) >= halfW && Math.abs(dd) < halfW + 2.3 && p.speed > 18) {
         t.nearMissed = true;
         p.nitro = Math.min(100, p.nitro + 22);
-        score += 250;
-        showToast('NEAR MISS! +22% NITRO', 'cyan');
+        const pts = Math.round(250 * (TRAFFIC_PRESETS[trafficKey]?.scoreMul || 1));
+        score += pts;
+        showToast(`NEAR MISS! +${pts} PTS`, 'cyan');
         audio.chime(880, 0.16);
       }
     }
@@ -2710,7 +2731,7 @@ function updateSim(dt) {
         pk.respawn = 14;
         p.nitro = Math.min(100, p.nitro + 40);
         chaiRushTimer = 2.6;
-        score += 400;
+        score += Math.round(400 * (TRAFFIC_PRESETS[trafficKey]?.scoreMul || 1));
         showToast('CUTTING CHAI RUSH! +40%', 'green');
         audio.chime(988, 0.24);
       }
@@ -3273,6 +3294,14 @@ document.querySelectorAll('#weather-picker .seg-btn').forEach(btn => {
     document.getElementById('btn-weather').textContent = WEATHER_PRESETS[weatherKey].icon;
   };
 });
+document.querySelectorAll('#traffic-picker .seg-btn').forEach(btn => {
+  btn.onclick = () => {
+    trafficKey = btn.dataset.val;
+    document.querySelectorAll('#traffic-picker .seg-btn').forEach(x => x.classList.toggle('selected', x === btn));
+    document.getElementById('traffic-desc-lbl').textContent = TRAFFIC_PRESETS[trafficKey].desc;
+    if (state === 'title') resetEntities();
+  };
+});
 document.querySelectorAll('#mode-picker .seg-btn').forEach(btn => {
   btn.onclick = () => {
     raceMode = btn.dataset.val;
@@ -3308,6 +3337,7 @@ function startRace() {
   document.getElementById('finish-overlay').classList.add('hidden');
   document.getElementById('hud').classList.remove('hidden');
   document.getElementById('touch-controls').classList.add('enabled');
+  showToast(`${TRAFFIC_PRESETS[trafficKey].name.toUpperCase()}`, 'cyan');
 }
 
 function setPaused(p) {
@@ -3339,7 +3369,7 @@ function finishRace() {
   const rank = order.indexOf(p) + 1;
   const suffix = ['ST', 'ND', 'RD'][rank - 1] || 'TH';
   document.getElementById('fin-title').textContent = `${rank}${suffix} PLACE!`;
-  document.getElementById('fin-kicker').textContent = rank === 1 ? 'King of Bangalore Streets!' : 'Finish — Namma Bengaluru GP';
+  document.getElementById('fin-kicker').textContent = `${TRAFFIC_PRESETS[trafficKey].name} · ${rank === 1 ? 'King of Bangalore Streets!' : 'Namma Bengaluru GP'}`;
   document.getElementById('fin-time').textContent = fmtTime(p.finishTime);
   document.getElementById('fin-best').textContent = fmtTime(bestLapTime);
   document.getElementById('fin-spd').textContent = `${topSpeedKmh} km/h`;
